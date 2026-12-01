@@ -5,6 +5,7 @@ import { Link } from "react-router-dom"
 import { Card, CardContent } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   CheckSquare,
   Square,
@@ -17,12 +18,15 @@ import {
   Pencil,
 } from "lucide-react"
 import { EditTorrentDialog } from "@/components/torrents/edit-torrent-dialog"
+import { TorrentContextMenu } from "@/components/torrents/torrent-context-menu"
+import type { BatchTorrentAction } from "@/lib/torrent-actions"
 import { cn } from "@/lib/utils"
 import { formatSpeed, formatDuration, formatSize, getStatusLabel, formatDate } from "@/lib/formatters"
 import type { ColumnConfig } from "@/lib/columns"
 import type { Torrent } from "@/lib/rpc-types"
 import { useI18n } from "@/lib/i18n-context"
 import type { SortKey } from "@/lib/torrent-list-utils"
+import { parseTorrentLabels } from "@/lib/torrent-labels"
 
 interface TorrentListViewProps {
   paginatedTorrents: Torrent[]
@@ -37,6 +41,7 @@ interface TorrentListViewProps {
   onToggleSelectAll: () => void
   onSort: (key: SortKey) => void
   onSingleAction: (id: number, action: "start" | "stop" | "remove") => void
+  onBatchAction: (action: BatchTorrentAction) => void
 }
 
 function SortIcon({ column, sortConfig }: { column: SortKey; sortConfig: TorrentListViewProps['sortConfig'] }) {
@@ -59,6 +64,7 @@ export function TorrentListView({
   onToggleSelectAll,
   onSort,
   onSingleAction,
+  onBatchAction,
 }: TorrentListViewProps) {
   const { t } = useI18n()
   const orderedVisibleColumns = visibleColumns
@@ -85,6 +91,8 @@ export function TorrentListView({
     switch (column.id) {
       case "name":
         return <TableHead key={column.id} className={getHeaderClassName(column)} style={style} onClick={() => onSort("name")}><div className="flex items-center truncate pr-4">{t("common.name")} <SortIcon column="name" sortConfig={sortConfig} /></div></TableHead>
+      case "labels":
+        return <TableHead key={column.id} className={getHeaderClassName(column)} style={style} onClick={() => onSort("labels")}><div className="flex items-center">{column.label} <SortIcon column="labels" sortConfig={sortConfig} /></div></TableHead>
       case "status":
         return <TableHead key={column.id} className={getHeaderClassName(column)} style={style} onClick={() => onSort("status")}><div className="flex items-center">{t("common.status")} <SortIcon column="status" sortConfig={sortConfig} /></div></TableHead>
       case "progress":
@@ -123,6 +131,36 @@ export function TorrentListView({
             </Link>
           </TableCell>
         )
+      case "labels": {
+        const labels = parseTorrentLabels(torrent.labels)
+        return (
+          <TableCell key={column.id}>
+            {labels.length > 0 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} aria-label={labels.join(" · ")} className="flex min-w-0 items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {labels.slice(0, 2).map((label, index) => (
+                      <span key={index} className="min-w-0 max-w-24 truncate rounded-md border border-border/60 bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                        {label}
+                      </span>
+                    ))}
+                    {labels.length > 2 && (
+                      <span className="shrink-0 text-xs text-muted-foreground">+{labels.length - 2}</span>
+                    )}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  <ul className="min-w-0 space-y-1 whitespace-normal break-words">
+                    {labels.map((label, index) => <li key={index}>{label}</li>)}
+                  </ul>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <span className="text-muted-foreground/50">—</span>
+            )}
+          </TableCell>
+        )
+      }
       case "status":
         return (
           <TableCell key={column.id}>
@@ -195,48 +233,52 @@ export function TorrentListView({
           </TableHeader>
           <TableBody>
             {paginatedTorrents.map((torrent) => (
-              <TableRow
-                key={torrent.id}
-                className={cn(
-                  "hover:bg-muted/30 transition-colors border-b last:border-0 border-muted/50 group/row",
-                  selectedIds.includes(torrent.id) && "bg-primary/5 hover:bg-primary/10"
+              <EditTorrentDialog key={torrent.id} torrent={torrent}>
+                {(openEditor) => (
+                  <TorrentContextMenu torrent={torrent} selectedIds={selectedIds} onEdit={openEditor} onSingleAction={onSingleAction} onBatchAction={onBatchAction}>
+                    <TableRow
+                      tabIndex={0}
+                      className={cn(
+                        "hover:bg-muted/30 transition-colors border-b last:border-0 border-muted/50 group/row",
+                        selectedIds.includes(torrent.id) && "bg-primary/5 hover:bg-primary/10"
+                      )}
+                    >
+                      <TableCell className="pl-6">
+                        <div
+                          className="cursor-pointer text-muted-foreground hover:text-primary transition-colors"
+                          onClick={() => onToggleSelect(torrent.id)}
+                        >
+                          {selectedIds.includes(torrent.id) ? (
+                            <CheckSquare className="h-4 w-4 text-primary" />
+                          ) : (
+                            <Square className="h-4 w-4 opacity-40 group-hover/row:opacity-100" />
+                          )}
+                        </div>
+                      </TableCell>
+                      {orderedVisibleColumns.map((column) => renderCell(torrent, column))}
+                      <TableCell className="w-[130px] pr-6">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button variant="ghost" size="icon" aria-label={t("common.edit")} onClick={openEditor} className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          {torrent.status !== 0 ? (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-orange-500/10 hover:text-orange-500 transition-colors" onClick={() => onSingleAction(torrent.id, "stop")}>
+                              <Pause className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-green-500/10 hover:text-green-500 transition-colors" onClick={() => onSingleAction(torrent.id, "start")}>
+                              <Play className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive transition-colors" onClick={() => onSingleAction(torrent.id, "remove")}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  </TorrentContextMenu>
                 )}
-              >
-                <TableCell className="pl-6">
-                  <div
-                    className="cursor-pointer text-muted-foreground hover:text-primary transition-colors"
-                    onClick={() => onToggleSelect(torrent.id)}
-                  >
-                    {selectedIds.includes(torrent.id) ? (
-                      <CheckSquare className="h-4 w-4 text-primary" />
-                    ) : (
-                      <Square className="h-4 w-4 opacity-40 group-hover/row:opacity-100" />
-                    )}
-                  </div>
-                </TableCell>
-                {orderedVisibleColumns.map((column) => renderCell(torrent, column))}
-                <TableCell className="w-[130px] pr-6">
-                  <div className="flex items-center justify-center gap-1">
-                    <EditTorrentDialog torrent={torrent}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors">
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    </EditTorrentDialog>
-                    {torrent.status !== 0 ? (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-orange-500/10 hover:text-orange-500 transition-colors" onClick={() => onSingleAction(torrent.id, "stop")}>
-                        <Pause className="h-4 w-4" />
-                      </Button>
-                    ) : (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-green-500/10 hover:text-green-500 transition-colors" onClick={() => onSingleAction(torrent.id, "start")}>
-                        <Play className="h-4 w-4" />
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive transition-colors" onClick={() => onSingleAction(torrent.id, "remove")}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
+              </EditTorrentDialog>
             ))}
           </TableBody>
         </Table>

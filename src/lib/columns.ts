@@ -20,6 +20,14 @@ export const TORRENT_COLUMNS: ColumnConfig[] = [
     align: "left"
   },
   {
+    id: "labels",
+    labelKey: "common.labels",
+    defaultLabel: "Labels",
+    width: "180px",
+    rpcFields: ["labels"],
+    align: "left"
+  },
+  {
     id: "status",
     labelKey: "common.status",
     defaultLabel: "Status",

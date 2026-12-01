@@ -397,6 +397,7 @@ export function TorrentView({ statusFilter, showStats = true }: TorrentViewProps
             onToggleSelectAll={toggleSelectAll}
             onSort={handleSort}
             onSingleAction={handleSingleAction}
+            onBatchAction={handleBatchAction}
           />
         ) : (
           <TorrentGridView

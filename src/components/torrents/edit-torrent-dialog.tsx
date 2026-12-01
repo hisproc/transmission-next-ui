@@ -26,7 +26,7 @@ import { useEditTorrentForm } from "@/hooks/use-edit-torrent-form"
 
 interface EditTorrentDialogProps {
   torrent: EditTorrentDialogTorrent
-  children: React.ReactNode
+  children: React.ReactNode | ((openEditor: () => void) => React.ReactNode)
   onSuccess?: () => void
 }
 
@@ -48,9 +48,11 @@ export function EditTorrentDialog({ torrent, children, onSuccess }: EditTorrentD
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
+      {typeof children === "function" ? children(() => setOpen(true)) : (
+        <DialogTrigger asChild>
+          {children}
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[540px] rounded-3xl border-none shadow-2xl bg-card/95 backdrop-blur-xl max-h-[90vh] overflow-y-auto no-scrollbar">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="space-y-3">
