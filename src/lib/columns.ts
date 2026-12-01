@@ -36,6 +36,14 @@ export const TORRENT_COLUMNS: ColumnConfig[] = [
     align: "left"
   },
   {
+    id: "totalSize",
+    labelKey: "common.size",
+    defaultLabel: "Size",
+    width: "110px",
+    rpcFields: ["totalSize"],
+    align: "right"
+  },
+  {
     id: "addedDate",
     labelKey: "common.added_date",
     defaultLabel: "Added Date",

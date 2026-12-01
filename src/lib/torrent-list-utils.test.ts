@@ -128,3 +128,14 @@ test("sortTorrents sorts by regular and derived fields", () => {
   expect(sortTorrents(torrents, { key: "labels", direction: "asc" }).map(({ id }) => id)).toEqual([3, 1, 2])
   expect(getTorrentSortValue(torrents[0], "labels")).toBe("Linux\u0000ISO")
 })
+
+test("sortTorrents sorts by total size in bytes without changing the source order", () => {
+  const differentlySized = [
+    { ...torrents[0], totalSize: 2 * 1024 ** 3 },
+    { ...torrents[1], totalSize: 900 * 1024 ** 2 },
+    { ...torrents[2], totalSize: 10 * 1024 ** 3 },
+  ]
+  expect(sortTorrents(differentlySized, { key: "totalSize", direction: "asc" }).map(({ id }) => id)).toEqual([2, 1, 3])
+  expect(sortTorrents(differentlySized, { key: "totalSize", direction: "desc" }).map(({ id }) => id)).toEqual([3, 1, 2])
+  expect(differentlySized.map(({ id }) => id)).toEqual([1, 2, 3])
+})
