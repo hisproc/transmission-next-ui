@@ -215,11 +215,16 @@ export function TorrentToolbar({
         <div className="flex items-center bg-muted/60 p-1 rounded-xl shrink-0">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg transition-all duration-200 text-muted-foreground hover:bg-muted">
+              <Button variant="ghost" size="icon" aria-label={t('common.display_columns', 'Display Columns')} className="h-8 w-8 rounded-lg transition-all duration-200 text-muted-foreground hover:bg-muted">
                 <Columns className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[320px] max-h-[min(80vh,36rem)] rounded-2xl border border-muted/50 bg-card/95 backdrop-blur-xl shadow-2xl p-2 mt-2 overflow-y-auto">
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              collisionPadding={8}
+              className="w-[320px] max-w-[calc(100vw-1rem)] max-h-[min(var(--radix-dropdown-menu-content-available-height),80dvh,36rem)] rounded-2xl border border-muted/50 bg-card/95 backdrop-blur-xl shadow-2xl p-2 overflow-y-auto overscroll-contain"
+            >
               <div className="flex items-center justify-between px-3 py-2">
                 <DropdownMenuLabel className="p-0 text-[10px] font-bold text-muted-foreground/50 tracking-wider uppercase">
                   {t('common.display_columns', 'Display Columns')}
