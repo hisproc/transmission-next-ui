@@ -5,9 +5,11 @@ import { Moon, Sun, Monitor, Check } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/lib/i18n-context"
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme()
+  const { t } = useI18n()
   const [open, setOpen] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
@@ -30,9 +32,9 @@ export function ThemeSwitcher() {
   }, [open])
 
   const themes = [
-    { name: "light", icon: Sun, label: "浅色模式" },
-    { name: "dark", icon: Moon, label: "深色模式" },
-    { name: "system", icon: Monitor, label: "跟随系统" },
+    { name: "light", icon: Sun, label: t("common.theme_light", "Light") },
+    { name: "dark", icon: Moon, label: t("common.theme_dark", "Dark") },
+    { name: "system", icon: Monitor, label: t("common.theme_system", "System") },
   ]
 
   return (
@@ -51,24 +53,24 @@ export function ThemeSwitcher() {
       {open && (
         <div className="absolute right-0 mt-2 w-48 rounded-2xl border bg-background p-2 shadow-xl animate-in fade-in zoom-in-95 duration-200 z-50 overflow-hidden backdrop-blur-md bg-background/90">
           <div className="flex flex-col gap-1">
-            {themes.map((t) => (
+            {themes.map((item) => (
               <button
-                key={t.name}
+                key={item.name}
                 className={`flex items-center justify-between gap-3 px-3 py-2 text-sm font-medium rounded-xl transition-colors ${
-                  theme === t.name 
+                  theme === item.name 
                     ? "bg-primary/10 text-primary" 
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
                 onClick={() => {
-                  setTheme(t.name)
+                  setTheme(item.name)
                   setOpen(false)
                 }}
               >
                 <div className="flex items-center gap-3">
-                  <t.icon className="h-4 w-4" />
-                  <span>{t.label}</span>
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.label}</span>
                 </div>
-                {theme === t.name && <Check className="h-3.5 w-3.5" />}
+                {theme === item.name && <Check className="h-3.5 w-3.5" />}
               </button>
             ))}
           </div>

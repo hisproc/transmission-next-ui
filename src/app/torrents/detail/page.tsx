@@ -21,6 +21,7 @@ import {
   Info,
   ExternalLink,
   LoaderCircle,
+  Pencil,
   Save,
   Tag,
 } from "lucide-react"
@@ -40,9 +41,13 @@ import { type Torrent, type TrackerStat, type Peer, TorrentStatus } from "@/lib/
 import { formatSize, formatSpeed, formatDuration, getStatusLabel, formatDate } from "@/lib/formatters"
 import { parseTorrentLabel } from "@/lib/torrent-labels"
 import {
+  buildFilePriorityArgs,
   buildFileSelectionArgs,
   createSelectableTorrentFiles,
+  getFilePriorities,
   getWantedFileIndexes,
+  type FilePriority,
+  type FilePriorityMap,
 } from "@/lib/torrent-file-selection"
 
 function TorrentDetailsContent() {
@@ -55,6 +60,8 @@ function TorrentDetailsContent() {
   const [loading, setLoading] = useState(true)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [selectedFileIndexes, setSelectedFileIndexes] = useState<number[]>([])
+  const [filePriorities, setFilePriorities] = useState<FilePriorityMap>({})
+  const [isEditingFiles, setIsEditingFiles] = useState(false)
   const [fileSelectionDirty, setFileSelectionDirty] = useState(false)
   const [isApplyingFiles, setIsApplyingFiles] = useState(false)
   const fileSelectionDirtyRef = useRef(false)
@@ -78,11 +85,12 @@ function TorrentDetailsContent() {
         const nextTorrent = torrentsData.torrents[0]
         setTorrent(nextTorrent)
         if (!fileSelectionDirtyRef.current) {
+          const fileCount = nextTorrent.files?.length ?? 0
           setSelectedFileIndexes(
-            getWantedFileIndexes(
-              nextTorrent.files?.length ?? 0,
-              nextTorrent.fileStats,
-            ),
+            getWantedFileIndexes(fileCount, nextTorrent.fileStats),
+          )
+          setFilePriorities(
+            getFilePriorities(fileCount, nextTorrent.fileStats),
           )
         }
       }
@@ -97,8 +105,10 @@ function TorrentDetailsContent() {
 
   useEffect(() => {
     fileSelectionDirtyRef.current = false
+    setIsEditingFiles(false)
     setFileSelectionDirty(false)
     setSelectedFileIndexes([])
+    setFilePriorities({})
   }, [idValue])
 
   useEffect(() => {
@@ -171,16 +181,38 @@ function TorrentDetailsContent() {
     fileSelectionDirtyRef.current = true
   }
 
+  const handleFilePriorityChange = (indexes: number[], priority: FilePriority) => {
+    setFilePriorities((prev) => {
+      const next = { ...prev }
+      for (const index of indexes) {
+        next[index] = priority
+      }
+      return next
+    })
+    setFileSelectionDirty(true)
+    fileSelectionDirtyRef.current = true
+  }
+
+  const handleCancelEditFiles = () => {
+    const fileCount = tor.files?.length ?? 0
+    setSelectedFileIndexes(getWantedFileIndexes(fileCount, tor.fileStats))
+    setFilePriorities(getFilePriorities(fileCount, tor.fileStats))
+    fileSelectionDirtyRef.current = false
+    setFileSelectionDirty(false)
+    setIsEditingFiles(false)
+  }
+
   const handleApplyFileSelection = async () => {
     if (!tor.files) return
     setIsApplyingFiles(true)
     try {
-      await rpc.setTorrent(
-        [tor.id],
-        buildFileSelectionArgs(tor.files.length, selectedFileIndexes),
-      )
+      await rpc.setTorrent([tor.id], {
+        ...buildFileSelectionArgs(tor.files.length, selectedFileIndexes),
+        ...buildFilePriorityArgs(tor.files.length, filePriorities),
+      })
       fileSelectionDirtyRef.current = false
       setFileSelectionDirty(false)
+      setIsEditingFiles(false)
       toast.success(
         t("details.file_selection_applied", "File selection updated"),
       )
@@ -422,38 +454,67 @@ function TorrentDetailsContent() {
 
             {activeTab === "files" && (
               <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-                <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-muted/30 bg-muted/10 px-4 py-3 md:px-6">
-                  <div>
-                    <p className="text-sm font-medium">
-                      {t("details.download_files", "Download files")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t(
-                        "details.download_files_desc",
-                        "Choose which files Transmission should download.",
-                      )}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    disabled={!fileSelectionDirty || isApplyingFiles}
-                    onClick={handleApplyFileSelection}
-                  >
-                    {isApplyingFiles ? (
-                      <LoaderCircle className="h-4 w-4 animate-spin" />
+                <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-muted/30 bg-muted/30 px-4 py-2.5 md:px-6">
+                  <p className="text-[10px] md:text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                    {t("details.download_files", "Download files")}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {isEditingFiles ? (
+                      <div
+                        key="files-editing-actions"
+                        className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200"
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="rounded-xl text-xs font-medium"
+                          disabled={isApplyingFiles}
+                          onClick={handleCancelEditFiles}
+                        >
+                          {t("common.cancel", "Cancel")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="rounded-xl text-xs font-medium"
+                          disabled={!fileSelectionDirty || isApplyingFiles}
+                          onClick={handleApplyFileSelection}
+                        >
+                          {isApplyingFiles ? (
+                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Save className="h-3.5 w-3.5" />
+                          )}
+                          {isApplyingFiles
+                            ? t("common.applying", "Applying...")
+                            : t("common.apply", "Apply")}
+                        </Button>
+                      </div>
                     ) : (
-                      <Save className="h-4 w-4" />
+                      <div
+                        key="files-readonly-actions"
+                        className="animate-in fade-in zoom-in-95 duration-200"
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="rounded-xl text-xs font-medium"
+                          onClick={() => setIsEditingFiles(true)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          {t("common.edit", "Edit")}
+                        </Button>
+                      </div>
                     )}
-                    {isApplyingFiles
-                      ? t("common.applying", "Applying...")
-                      : t("common.apply", "Apply")}
-                  </Button>
+                  </div>
                 </div>
                 <TorrentFileSelector
                   files={createSelectableTorrentFiles(tor.files)}
                   selectedFileIndexes={selectedFileIndexes}
                   onSelectionChange={handleFileSelectionChange}
+                  filePriorities={filePriorities}
+                  onFilePriorityChange={handleFilePriorityChange}
                   showProgress
+                  readOnly={!isEditingFiles}
                   maxHeightClassName="max-h-[60vh]"
                 />
               </div>

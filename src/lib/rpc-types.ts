@@ -75,6 +75,9 @@ export interface TorrentAddArgs {
   "download-dir"?: string
   "files-wanted"?: number[]
   "files-unwanted"?: number[]
+  "priority-high"?: number[]
+  "priority-normal"?: number[]
+  "priority-low"?: number[]
   paused?: boolean
 }
 
@@ -86,6 +89,9 @@ export interface TorrentAddResponse {
 export interface TorrentSetArgs {
   "files-wanted"?: number[]
   "files-unwanted"?: number[]
+  "priority-high"?: number[]
+  "priority-normal"?: number[]
+  "priority-low"?: number[]
   bandwidthPriority?: number
   downloadLimit?: number
   downloadLimited?: boolean

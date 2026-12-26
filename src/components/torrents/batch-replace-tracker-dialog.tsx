@@ -179,7 +179,9 @@ export function BatchReplaceTrackerDialog({ open, onOpenChange, onSuccess }: Bat
              <div>
                 <DialogTitle className="text-2xl font-medium tracking-tight">{t('common.batch_replace_tracker')}</DialogTitle>
                 <DialogDescription className="text-base font-medium opacity-70">
-                   {step === "input" ? "通过输入前缀，批量更新命中种子的 Tracker 地址。" : `发现了 ${matchingTorrents.length} 个匹配的种子。`}
+                   {step === "input"
+                     ? t('common.replace_tracker_desc')
+                     : t('common.batch_found_count', { count: matchingTorrents.length })}
                 </DialogDescription>
              </div>
         </DialogHeader>
@@ -213,7 +215,7 @@ export function BatchReplaceTrackerDialog({ open, onOpenChange, onSuccess }: Bat
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex gap-3">
                 <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
                 <p className="text-sm text-amber-700 dark:text-amber-400 leading-relaxed font-medium">
-                  该操作将遍历所有正在进行的任务。修改 Tracker 地址的前缀部分可能会导致种子短暂掉线，系统会自动尝试重连。
+                  {t('common.replace_tracker_warning')}
                 </p>
               </div>
             </div>
@@ -256,7 +258,7 @@ export function BatchReplaceTrackerDialog({ open, onOpenChange, onSuccess }: Bat
               disabled={isSearching || !oldTracker || !newTracker}
             >
               {isSearching ? <RefreshCw className="h-4 w-4 animate-spin" /> : 
-               <><Search className="h-4 w-4 mr-2" /> 扫描匹配种子</>}
+               <><Search className="h-4 w-4 mr-2" /> {t('common.scan_torrents')}</>}
             </Button>
           ) : (
             <div className="flex gap-3 w-full">
@@ -266,7 +268,7 @@ export function BatchReplaceTrackerDialog({ open, onOpenChange, onSuccess }: Bat
                 onClick={() => setStep("input")}
                 disabled={isReplacing}
               >
-                返回修改
+                {t('common.go_back')}
               </Button>
               <Button
                 className="flex-[2] h-12 rounded-2xl font-medium tracking-widest uppercase text-xs shadow-lg shadow-primary/20"

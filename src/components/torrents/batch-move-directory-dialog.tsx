@@ -39,10 +39,18 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
   const [availableDirs, setAvailableDirs] = React.useState<string[]>([])
   const [step, setStep] = React.useState<"input" | "confirm">("input")
   const { t } = useI18n()
+  const tRef = React.useRef(t)
+  tRef.current = t
 
   // Fetch unique download directories when dialog opens
   React.useEffect(() => {
     if (open) {
+      toast.info(
+        tRef.current(
+          "common.batch_move_directory_tip",
+          "Tip: To change paths without moving files or auto-verify, select torrents and use More → Change Data Location.",
+        ),
+      )
       const fetchDirs = async () => {
         try {
           const { torrents } = await rpc.getTorrents(["downloadDir"])
@@ -133,7 +141,9 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
              <div>
                 <DialogTitle className="text-2xl font-medium tracking-tight">{t('common.batch_move_directory')}</DialogTitle>
                 <DialogDescription className="text-base font-medium opacity-70">
-                   {step === "input" ? t('common.move_directory_desc') : `发现了 ${matchingTorrents.length} 个匹配的种子。`}
+                   {step === "input"
+                     ? t('common.move_directory_desc')
+                     : t('common.batch_found_count', { count: matchingTorrents.length })}
                 </DialogDescription>
              </div>
         </DialogHeader>
@@ -169,7 +179,7 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex gap-3">
                 <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
                 <p className="text-sm text-amber-700 dark:text-amber-400 leading-relaxed font-medium">
-                  该操作将移动匹配种子的物理文件。请确保目标路径有足够的磁盘空间。
+                  {t('common.move_directory_warning')}
                 </p>
               </div>
             </div>
@@ -212,7 +222,7 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
               disabled={isSearching || !oldDir || !newDir}
             >
               {isSearching ? <RefreshCw className="h-4 w-4 animate-spin" /> : 
-               <><Search className="h-4 w-4 mr-2" /> 扫描匹配种子</>}
+               <><Search className="h-4 w-4 mr-2" /> {t('common.scan_torrents')}</>}
             </Button>
           ) : (
             <div className="flex gap-3 w-full">
@@ -222,7 +232,7 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
                 onClick={() => setStep("input")}
                 disabled={isMoving}
               >
-                返回修改
+                {t('common.go_back')}
               </Button>
               <Button
                 className="flex-[2] h-12 rounded-2xl font-medium tracking-widest uppercase text-xs shadow-lg shadow-primary/20"

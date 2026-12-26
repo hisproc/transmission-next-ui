@@ -83,10 +83,10 @@ export function RemoveTorrentDialog({
                 "text-sm font-medium transition-colors",
                 deleteLocalData ? "text-destructive" : "text-foreground group-hover:text-destructive"
               )}>
-                {t('common.move_data', 'Delete local data')}
+                {t('common.delete_local_data', 'Delete downloaded files')}
               </span>
               <span className="text-xs text-muted-foreground opacity-60">
-                {t('common.remove_desc', 'This will permanently delete the downloaded files.')}
+                {t('common.delete_local_data_desc', 'Permanently delete downloaded files from disk.')}
               </span>
             </div>
           </div>

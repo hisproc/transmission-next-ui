@@ -7,6 +7,7 @@ import { AddTorrentDialog } from "./add-torrent-dialog"
 
 const rpcMock = vi.hoisted(() => ({
   addTorrent: vi.fn(),
+  getSession: vi.fn(),
 }))
 
 const parseTorrentMetainfoMock = vi.hoisted(() => vi.fn())
@@ -28,20 +29,39 @@ vi.mock("@/components/location-input", () => ({
   ),
 }))
 
-vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
-  DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}))
+vi.mock("@/components/ui/dialog", async () => {
+  const React = await import("react")
+  const DialogContext = React.createContext<((open: boolean) => void) | undefined>(undefined)
+
+  return {
+    Dialog: ({
+      children,
+      onOpenChange,
+    }: {
+      children: React.ReactNode
+      onOpenChange?: (open: boolean) => void
+    }) => (
+      <DialogContext.Provider value={onOpenChange}>
+        <div>{children}</div>
+      </DialogContext.Provider>
+    ),
+    DialogTrigger: ({ children }: { children: React.ReactNode }) => {
+      const onOpenChange = React.useContext(DialogContext)
+      return <div onClick={() => onOpenChange?.(true)}>{children}</div>
+    },
+    DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    DialogTitle: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
+    DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+    DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  }
+})
 
 describe("AddTorrentDialog file selection", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     rpcMock.addTorrent.mockResolvedValue({})
+    rpcMock.getSession.mockResolvedValue({ "start-added-torrents": true })
     parseTorrentMetainfoMock.mockReturnValue({
       name: "Bundle",
       files: [
@@ -227,5 +247,115 @@ describe("AddTorrentDialog file selection", () => {
     expect(toastMock.error).toHaveBeenCalledWith("Please select a .torrent file")
     expect(screen.queryByText("download")).not.toBeInTheDocument()
     expect(parseTorrentMetainfoMock).not.toHaveBeenCalled()
+  })
+
+  test("defaults start immediately to false when start-added-torrents is disabled", async () => {
+    rpcMock.getSession.mockResolvedValue({ "start-added-torrents": false })
+    const user = userEvent.setup()
+    render(
+      <I18nProvider>
+        <AddTorrentDialog>
+          <button type="button">Open</button>
+        </AddTorrentDialog>
+      </I18nProvider>,
+    )
+
+    await user.click(screen.getByRole("button", { name: "Open" }))
+    await waitFor(() => {
+      expect(rpcMock.getSession).toHaveBeenCalledTimes(1)
+    })
+
+    await user.type(
+      await screen.findByPlaceholderText(/Paste magnet links/),
+      "magnet:?xt=urn:btih:123456",
+    )
+    await user.click(screen.getByRole("button", { name: "Add Torrent" }))
+
+    await waitFor(() => {
+      expect(rpcMock.addTorrent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filename: "magnet:?xt=urn:btih:123456",
+          paused: true,
+        }),
+      )
+    })
+  })
+
+  test("allows manually enabling start immediately even when start-added-torrents is disabled", async () => {
+    rpcMock.getSession.mockResolvedValue({ "start-added-torrents": false })
+    const user = userEvent.setup()
+    render(
+      <I18nProvider>
+        <AddTorrentDialog>
+          <button type="button">Open</button>
+        </AddTorrentDialog>
+      </I18nProvider>,
+    )
+
+    await user.click(screen.getByRole("button", { name: "Open" }))
+    await waitFor(() => {
+      expect(rpcMock.getSession).toHaveBeenCalledTimes(1)
+    })
+
+    await user.click(screen.getByText("Start immediately"))
+    await user.type(
+      await screen.findByPlaceholderText(/Paste magnet links/),
+      "magnet:?xt=urn:btih:654321",
+    )
+    await user.click(screen.getByRole("button", { name: "Add Torrent" }))
+
+    await waitFor(() => {
+      expect(rpcMock.addTorrent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filename: "magnet:?xt=urn:btih:654321",
+          paused: false,
+        }),
+      )
+    })
+  })
+
+  test("sends per-file priorities when adding a torrent", async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <I18nProvider>
+        <AddTorrentDialog>
+          <button type="button">Open</button>
+        </AddTorrentDialog>
+      </I18nProvider>,
+    )
+
+    const torrent = new File([new Uint8Array([100, 101])], "bundle.torrent", {
+      type: "application/x-bittorrent",
+    })
+    Object.defineProperty(torrent, "arrayBuffer", {
+      value: vi.fn().mockResolvedValue(new ArrayBuffer(2)),
+    })
+
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, torrent)
+
+    const highBtn = await screen.findByRole("button", {
+      name: "Bundle/video.mkv Priority: High",
+    })
+    await user.click(highBtn)
+
+    const lowBtn = screen.getByRole("button", {
+      name: "Bundle/sample.txt Priority: Low",
+    })
+    await user.click(lowBtn)
+
+    await user.click(screen.getByRole("button", { name: "Add Torrent" }))
+
+    await waitFor(() => {
+      expect(rpcMock.addTorrent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          "priority-high": [0],
+          "priority-low": [1],
+        }),
+      )
+    })
+    expect(rpcMock.addTorrent.mock.calls[0][0]).not.toHaveProperty(
+      "priority-normal",
+    )
   })
 })
