@@ -39,10 +39,18 @@ export function BatchMoveDirectoryDialog({ open, onOpenChange, onSuccess }: Batc
   const [availableDirs, setAvailableDirs] = React.useState<string[]>([])
   const [step, setStep] = React.useState<"input" | "confirm">("input")
   const { t } = useI18n()
+  const tRef = React.useRef(t)
+  tRef.current = t
 
   // Fetch unique download directories when dialog opens
   React.useEffect(() => {
     if (open) {
+      toast.info(
+        tRef.current(
+          "common.batch_move_directory_tip",
+          "Tip: To change paths without moving files or auto-verify, select torrents and use More → Change Data Location.",
+        ),
+      )
       const fetchDirs = async () => {
         try {
           const { torrents } = await rpc.getTorrents(["downloadDir"])

@@ -35,6 +35,11 @@ import {
   parseTorrentMetainfo,
   type TorrentMetainfo,
 } from "@/lib/torrent-metainfo"
+import {
+  buildFilePriorityArgs,
+  type FilePriority,
+  type FilePriorityMap,
+} from "@/lib/torrent-file-selection"
 
 interface AddTorrentDialogProps {
   children: React.ReactNode
@@ -46,6 +51,7 @@ interface TorrentUpload {
   file: File
   metainfo?: TorrentMetainfo
   selectedFileIndexes: number[]
+  filePriorities: FilePriorityMap
   metainfoParsed: boolean
 }
 
@@ -124,6 +130,7 @@ export function AddTorrentDialog({
       id: `upload-${nextUploadId.current++}`,
       file,
       selectedFileIndexes: [],
+      filePriorities: {},
       metainfoParsed: false,
     }))
 
@@ -203,6 +210,23 @@ export function AddTorrentDialog({
     )
   }
 
+  const setUploadFilePriority = (
+    uploadId: string,
+    indexes: number[],
+    priority: FilePriority,
+  ) => {
+    setFiles((prev) =>
+      prev.map((upload) => {
+        if (upload.id !== uploadId) return upload
+        const nextPriorities = { ...upload.filePriorities }
+        for (const index of indexes) {
+          nextPriorities[index] = priority
+        }
+        return { ...upload, filePriorities: nextPriorities }
+      }),
+    )
+  }
+
   const resetDialog = () => {
     setFiles([])
     setMagnetLink("")
@@ -264,6 +288,14 @@ export function AddTorrentDialog({
           args["files-unwanted"] = upload.metainfo.files
             .filter((file) => !selectedIndexes.has(file.index))
             .map((file) => file.index)
+          Object.assign(
+            args,
+            buildFilePriorityArgs(
+              upload.metainfo.files.length,
+              upload.filePriorities,
+              { omitNormal: true },
+            ),
+          )
         }
 
         await rpc.addTorrent(args)
@@ -415,6 +447,10 @@ export function AddTorrentDialog({
                               selectedFileIndexes={upload.selectedFileIndexes}
                               onSelectionChange={(indexes) =>
                                 setUploadFileSelection(upload.id, indexes)
+                              }
+                              filePriorities={upload.filePriorities}
+                              onFilePriorityChange={(indexes, priority) =>
+                                setUploadFilePriority(upload.id, indexes, priority)
                               }
                             />
                           )}

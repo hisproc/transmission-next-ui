@@ -313,4 +313,49 @@ describe("AddTorrentDialog file selection", () => {
       )
     })
   })
+
+  test("sends per-file priorities when adding a torrent", async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <I18nProvider>
+        <AddTorrentDialog>
+          <button type="button">Open</button>
+        </AddTorrentDialog>
+      </I18nProvider>,
+    )
+
+    const torrent = new File([new Uint8Array([100, 101])], "bundle.torrent", {
+      type: "application/x-bittorrent",
+    })
+    Object.defineProperty(torrent, "arrayBuffer", {
+      value: vi.fn().mockResolvedValue(new ArrayBuffer(2)),
+    })
+
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, torrent)
+
+    const highBtn = await screen.findByRole("button", {
+      name: "Bundle/video.mkv Priority: High",
+    })
+    await user.click(highBtn)
+
+    const lowBtn = screen.getByRole("button", {
+      name: "Bundle/sample.txt Priority: Low",
+    })
+    await user.click(lowBtn)
+
+    await user.click(screen.getByRole("button", { name: "Add Torrent" }))
+
+    await waitFor(() => {
+      expect(rpcMock.addTorrent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          "priority-high": [0],
+          "priority-low": [1],
+        }),
+      )
+    })
+    expect(rpcMock.addTorrent.mock.calls[0][0]).not.toHaveProperty(
+      "priority-normal",
+    )
+  })
 })

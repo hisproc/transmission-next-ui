@@ -38,3 +38,46 @@ test("toggles individual files and all files", async () => {
   await user.click(screen.getByRole("checkbox", { name: /Select all/ }))
   expect(onSelectionChange).toHaveBeenLastCalledWith([0, 1])
 })
+
+test("updates single-file and batch priorities", async () => {
+  const onFilePriorityChange = vi.fn()
+  const user = userEvent.setup()
+  render(
+    <I18nProvider>
+      <TorrentFileSelector
+        files={files}
+        selectedFileIndexes={[0, 1]}
+        onSelectionChange={vi.fn()}
+        filePriorities={{ 0: 0, 1: 0 }}
+        onFilePriorityChange={onFilePriorityChange}
+      />
+    </I18nProvider>,
+  )
+
+  await user.click(
+    screen.getByRole("button", { name: "bundle/video.mkv Priority: High" }),
+  )
+  expect(onFilePriorityChange).toHaveBeenLastCalledWith([0], 1)
+
+  await user.click(screen.getByRole("button", { name: "Priority: Low" }))
+  expect(onFilePriorityChange).toHaveBeenLastCalledWith([0, 1], -1)
+})
+
+test("renders read-only mode without checkboxes or editable controls", () => {
+  render(
+    <I18nProvider>
+      <TorrentFileSelector
+        files={files}
+        selectedFileIndexes={[0, 1]}
+        onSelectionChange={vi.fn()}
+        filePriorities={{ 0: 1, 1: -1 }}
+        readOnly
+      />
+    </I18nProvider>,
+  )
+
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  expect(screen.getByText("High")).toBeInTheDocument()
+  expect(screen.getByText("Low")).toBeInTheDocument()
+})
