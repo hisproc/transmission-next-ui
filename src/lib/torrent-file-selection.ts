@@ -46,13 +46,19 @@ export function getFilePriorities(
 export function buildFileSelectionArgs(
   fileCount: number,
   selectedFileIndexes: number[],
-): { "files-wanted": number[]; "files-unwanted": number[] } {
+): { "files-wanted"?: number[]; "files-unwanted"?: number[] } {
   const selected = new Set(selectedFileIndexes)
-  const allIndexes = Array.from({ length: fileCount }, (_, index) => index)
+  const wanted: number[] = []
+  const unwanted: number[] = []
+  for (let index = 0; index < fileCount; index++) {
+    if (selected.has(index)) wanted.push(index)
+    else unwanted.push(index)
+  }
 
+  // Transmission treats an empty index list as "all files".
   return {
-    "files-wanted": allIndexes.filter((index) => selected.has(index)),
-    "files-unwanted": allIndexes.filter((index) => !selected.has(index)),
+    ...(wanted.length > 0 && { "files-wanted": wanted }),
+    ...(unwanted.length > 0 && { "files-unwanted": unwanted }),
   }
 }
 

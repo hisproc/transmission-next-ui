@@ -36,6 +36,22 @@ test("builds complete wanted and unwanted index lists", () => {
   })
 })
 
+test("omits files-wanted when deselecting every file", () => {
+  expect(buildFileSelectionArgs(3, [])).toStrictEqual({
+    "files-unwanted": [0, 1, 2],
+  })
+})
+
+test("omits files-unwanted when selecting every file", () => {
+  expect(buildFileSelectionArgs(3, [0, 1, 2])).toStrictEqual({
+    "files-wanted": [0, 1, 2],
+  })
+})
+
+test("sends no file selection arguments without metadata", () => {
+  expect(buildFileSelectionArgs(0, [])).toStrictEqual({})
+})
+
 test("extracts and normalizes file priorities from fileStats", () => {
   expect(
     getFilePriorities(4, [
