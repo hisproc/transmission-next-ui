@@ -93,6 +93,8 @@
     "resume_desc": "选中的种子已开始/继续",
     "pause_desc": "选中的种子已停止/暂停",
     "remove_desc": "选中的种子已从列表删除",
+    "delete_local_data": "删除已下载文件",
+    "delete_local_data_desc": "这将永久删除磁盘上的文件。",
     "or": "或",
     "magnet_link": "磁力链接",
     "magnet_placeholder": "在此粘贴磁力链接，支持换行输入多个链接...",

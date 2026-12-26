@@ -89,6 +89,8 @@
     "resume_desc": "Selected torrents started",
     "pause_desc": "Selected torrents stopped",
     "remove_desc": "Selected torrents deleted",
+    "delete_local_data": "Delete downloaded files",
+    "delete_local_data_desc": "Permanently delete downloaded files from disk.",
     "or": "Or",
     "magnet_link": "Magnet Link",
     "magnet_placeholder": "Paste magnet links here (one per line)...",

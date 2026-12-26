@@ -76,7 +76,36 @@ export function AddTorrentDialog({
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   // IDs are local to this dialog; avoid secure-context-only crypto APIs.
   const nextUploadId = React.useRef(0)
+  const userToggledStartRef = React.useRef(false)
   const { t } = useI18n()
+
+  React.useEffect(() => {
+    if (!open) return
+
+    let cancelled = false
+    userToggledStartRef.current = false
+
+    const syncStartAddedSetting = async () => {
+      try {
+        const session = await rpc.getSession()
+        if (
+          !cancelled &&
+          !userToggledStartRef.current &&
+          typeof session["start-added-torrents"] === "boolean"
+        ) {
+          setStartImmediately(session["start-added-torrents"])
+        }
+      } catch (error) {
+        console.error("Failed to fetch session start-added-torrents setting:", error)
+      }
+    }
+
+    void syncStartAddedSetting()
+
+    return () => {
+      cancelled = true
+    }
+  }, [open])
 
   const addFiles = (selectedFiles: File[]) => {
     const torrentFiles = selectedFiles.filter((file) =>
@@ -473,7 +502,10 @@ export function AddTorrentDialog({
         <DialogFooter className="sm:justify-between gap-4 pt-4 border-t border-muted/20 shrink-0">
           <div
             className="flex items-center gap-2 text-xs font-medium text-muted-foreground cursor-pointer select-none"
-            onClick={() => setStartImmediately(!startImmediately)}
+            onClick={() => {
+              userToggledStartRef.current = true
+              setStartImmediately((prev) => !prev)
+            }}
           >
             <div
               className={cn(
