@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  version: "0.3.5",
+  version: "0.3.6",
   githubUrl: "https://github.com/hisproc/transmission-next-ui",
   name: "Transmission Next"
 }
