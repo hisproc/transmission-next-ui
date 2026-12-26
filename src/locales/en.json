@@ -17,6 +17,7 @@
     "name": "Name",
     "status": "Status",
     "progress": "Progress",
+    "size": "Size",
     "down_speed": "Down Speed",
     "up_speed": "Up Speed",
     "eta": "ETA",

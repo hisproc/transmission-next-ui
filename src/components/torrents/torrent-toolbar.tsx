@@ -219,7 +219,12 @@ export function TorrentToolbar({
                 <Columns className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} collisionPadding={8} className="w-[320px] max-w-[calc(100vw-1rem)] max-h-[min(var(--radix-dropdown-menu-content-available-height),80dvh,36rem)] rounded-2xl border border-muted/50 bg-card/95 backdrop-blur-xl shadow-2xl p-2 overflow-y-auto">
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              collisionPadding={8}
+              className="w-[320px] max-w-[calc(100vw-1rem)] max-h-[min(var(--radix-dropdown-menu-content-available-height),80dvh,36rem)] rounded-2xl border border-muted/50 bg-card/95 backdrop-blur-xl shadow-2xl p-2 overflow-y-auto overscroll-contain"
+            >
               <div className="flex items-center justify-between px-3 py-2">
                 <DropdownMenuLabel className="p-0 text-[10px] font-bold text-muted-foreground/50 tracking-wider uppercase">
                   {t('common.display_columns', 'Display Columns')}

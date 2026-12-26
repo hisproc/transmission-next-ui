@@ -20,6 +20,14 @@ export const TORRENT_COLUMNS: ColumnConfig[] = [
     align: "left"
   },
   {
+    id: "labels",
+    labelKey: "common.labels",
+    defaultLabel: "Labels",
+    width: "180px",
+    rpcFields: ["labels"],
+    align: "left"
+  },
+  {
     id: "status",
     labelKey: "common.status",
     defaultLabel: "Status",
@@ -34,6 +42,14 @@ export const TORRENT_COLUMNS: ColumnConfig[] = [
     width: "150px",
     rpcFields: ["percentDone", "totalSize"],
     align: "left"
+  },
+  {
+    id: "totalSize",
+    labelKey: "common.size",
+    defaultLabel: "Size",
+    width: "110px",
+    rpcFields: ["totalSize"],
+    align: "right"
   },
   {
     id: "addedDate",
